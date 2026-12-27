@@ -26,9 +26,9 @@ func privateInfo(info os.FileInfo, dir bool) bool {
 	stat, ok := info.Sys().(*syscall.Stat_t)
 	return ok && int(stat.Uid) == os.Getuid()
 }
-func readInRoot(root *os.Root, name string) ([]byte, error) {
+func readInRoot(root *os.Root, name string, private bool) ([]byte, error) {
 	before, err := root.Lstat(name)
-	if err != nil || !privateInfo(before, false) {
+	if err != nil || !before.Mode().IsRegular() || (private && !privateInfo(before, false)) {
 		return nil, fmt.Errorf("invalid snapshot file")
 	}
 	f, err := root.OpenFile(name, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
@@ -37,7 +37,7 @@ func readInRoot(root *os.Root, name string) ([]byte, error) {
 	}
 	defer f.Close()
 	after, err := f.Stat()
-	if err != nil || !privateInfo(after, false) || !os.SameFile(before, after) {
+	if err != nil || !after.Mode().IsRegular() || (private && !privateInfo(after, false)) || !os.SameFile(before, after) {
 		return nil, fmt.Errorf("snapshot file changed")
 	}
 	return io.ReadAll(f)
@@ -48,7 +48,7 @@ func readPrivate(path string) ([]byte, error) {
 		return nil, err
 	}
 	defer root.Close()
-	return readInRoot(root, filepath.Base(path))
+	return readInRoot(root, filepath.Base(path), false)
 }
 func isTerminal(f *os.File) bool {
 	var state [256]byte
@@ -83,7 +83,7 @@ func loadSnapshot(path string) (snapshot.Snapshot, error) {
 	if err != nil || !privateInfo(opened, true) || !os.SameFile(info, opened) {
 		return snapshot.Snapshot{}, fmt.Errorf("snapshot directory changed")
 	}
-	read := func(name string) ([]byte, error) { return readInRoot(root, name) }
+	read := func(name string) ([]byte, error) { return readInRoot(root, name, true) }
 	data, e := read(".msm-index.json")
 	if e != nil {
 		return snapshot.Snapshot{}, e
@@ -133,8 +133,22 @@ func loadSnapshot(path string) (snapshot.Snapshot, error) {
 			result.Entries = append(result.Entries, entry)
 		}
 		result.Errors = append(result.Errors, s.Errors...)
+		if s.CreatedAt > result.CreatedAt {
+			result.CreatedAt = s.CreatedAt
+		}
 	}
-	result.Errors = append(result.Errors, meta.Errors...)
+	for _, item := range meta.Errors {
+		found := false
+		for _, existing := range result.Errors {
+			if item == existing {
+				found = true
+				break
+			}
+		}
+		if !found {
+			result.Errors = append(result.Errors, item)
+		}
+	}
 	result.Complete = len(result.Errors) == 0
 	return result, nil
 }

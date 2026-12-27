@@ -113,3 +113,12 @@ func TestRecoveryWriteRetryAndPreview(t *testing.T) {
 		t.Fatalf("retry code=%d output=%q", code, out.String())
 	}
 }
+
+func TestExcludedSummaryMatchesLegacy(t *testing.T) {
+	s := snapshot.Snapshot{Complete: true, Entries: []snapshot.Entry{{Scope: "any-host", Domain: "example.synthetic", Key: "lastLaunch", Value: snapshot.Value{Type: "bool", Value: json.RawMessage(`true`)}}}}
+	var out bytes.Buffer
+	code := recovery.Run(context.Background(), s, missing{}, false, true, nil, &out)
+	if code != 0 || !strings.Contains(out.String(), "excluded: 1 (state-key: 1)\n") {
+		t.Fatalf("code=%d output=%q", code, out.String())
+	}
+}

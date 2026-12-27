@@ -87,15 +87,23 @@ func RunOutcome(ctx context.Context, s snapshot.Snapshot, b Backend, all, dry bo
 		excluded += n
 	}
 	printExcluded := func() {
-		fmt.Fprintf(out, "excluded: %d\n", excluded)
+		fmt.Fprintf(out, "excluded: %d", excluded)
 		keys := make([]string, 0, len(reasons))
 		for k := range reasons {
 			keys = append(keys, k)
 		}
 		sort.Strings(keys)
-		for _, k := range keys {
-			fmt.Fprintf(out, "  %s: %d\n", k, reasons[k])
+		if len(keys) > 0 {
+			fmt.Fprint(out, " (")
+			for i, k := range keys {
+				if i > 0 {
+					fmt.Fprint(out, ", ")
+				}
+				fmt.Fprintf(out, "%s: %d", k, reasons[k])
+			}
+			fmt.Fprint(out, ")")
 		}
+		fmt.Fprintln(out)
 	}
 	if dry {
 		added, modified, matching := 0, 0, 0
