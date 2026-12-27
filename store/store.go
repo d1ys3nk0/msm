@@ -395,6 +395,10 @@ type Report struct {
 
 // Publish updates healthy snapshots while preserving failed domains and unrelated files.
 func Publish(dir string, r capture.Result) (Report, error) {
+	return publish(dir, r, atomic)
+}
+
+func publish(dir string, r capture.Result, write func(string, string, any, *repository) error) (Report, error) {
 	dir, e := filepath.Abs(dir)
 	if e != nil {
 		return Report{}, e
@@ -436,6 +440,34 @@ func Publish(dir string, r capture.Result) (Report, error) {
 			return report, e
 		}
 	}
+	if report.Exclusions == nil {
+		report.Exclusions = []snapshot.Exclusion{}
+	}
+	meta := snapshot.Exclusions{Version: 1, Exclusions: report.Exclusions, Errors: report.Errors}
+	metaData, e := marshal(meta)
+	if e != nil {
+		return report, e
+	}
+	if _, e = snapshot.DecodeExclusions(metaData); e != nil {
+		return report, e
+	}
+	if _, e = readPrivate(filepath.Join(dir, exclusionsFile)); e != nil && !os.IsNotExist(e) {
+		return report, e
+	}
+	// Only remove newly created files if their exact contents remain ours.
+	created := map[string][]byte{}
+	committed := false
+	defer func() {
+		if !committed {
+			for name, expected := range created {
+				p := filepath.Join(dir, name)
+				data, err := readPrivate(p)
+				if err == nil && bytes.Equal(data, expected) {
+					_ = os.Remove(p)
+				}
+			}
+		}
+	}()
 	owned := map[string]string{}
 	for k, v := range previous {
 		owned[k] = v
@@ -459,6 +491,7 @@ func Publish(dir string, r capture.Result) (Report, error) {
 			continue
 		}
 		p := filepath.Join(dir, names[k])
+		newFile := false
 		if err == nil {
 			old, oe := readPrivate(p)
 			if oe == nil {
@@ -481,19 +514,25 @@ func Publish(dir string, r capture.Result) (Report, error) {
 				}
 			} else if !os.IsNotExist(oe) {
 				err = oe
+			} else {
+				newFile = true
 			}
 		}
 		if err == nil {
-			err = atomic(dir, names[k], d, repo)
+			err = write(dir, names[k], d, repo)
 		}
 		if err != nil {
 			failed[k] = true
 			report.Errors = append(report.Errors, snapshot.CaptureError{Scope: "any-host", Domain: k, Message: "Domain publication failed"})
 			continue
 		}
+		if newFile {
+			created[names[k]] = data
+		}
 		owned[k] = names[k]
 		report.Written = append(report.Written, k)
 	}
+	obsolete := map[string]string{}
 	if r.DiscoveryComplete {
 		retained := map[string]string{}
 		for _, k := range append(append([]string{}, report.Written...), report.Unchanged...) {
@@ -504,23 +543,12 @@ func Publish(dir string, r capture.Result) (Report, error) {
 				retained[k] = n
 			}
 			if retained[k] != n {
-				p := filepath.Join(dir, n)
-				_, e = readPrivate(p)
-				if e == nil {
-					e = os.Remove(p)
-				} else if os.IsNotExist(e) {
-					e = nil
-				}
-				if e != nil {
-					report.Errors = append(report.Errors, snapshot.CaptureError{Scope: "any-host", Domain: k, Message: "Owned file cleanup failed"})
-					retained[k] = n
-				} else {
-					report.Removed = append(report.Removed, n)
-				}
+				obsolete[k] = n
 			}
 		}
 		owned = retained
 	}
+
 	idx := snapshot.Index{Version: 1, Files: owned}
 	encodedIndex, e := marshal(idx)
 	if e != nil {
@@ -529,13 +557,29 @@ func Publish(dir string, r capture.Result) (Report, error) {
 	if _, e = snapshot.DecodeIndex(encodedIndex); e != nil {
 		return report, e
 	}
-	if e = atomic(dir, indexFile, idx, repo); e != nil {
+	if e = write(dir, indexFile, idx, repo); e != nil {
 		return report, e
 	}
+	committed = true
+	for k, n := range obsolete {
+		p := filepath.Join(dir, n)
+		_, err := readPrivate(p)
+		if err == nil {
+			err = os.Remove(p)
+		} else if os.IsNotExist(err) {
+			err = nil
+		}
+		if err != nil {
+			report.Errors = append(report.Errors, snapshot.CaptureError{Scope: "any-host", Domain: k, Message: "Owned file cleanup failed"})
+		} else {
+			report.Removed = append(report.Removed, n)
+		}
+	}
+
 	if report.Exclusions == nil {
 		report.Exclusions = []snapshot.Exclusion{}
 	}
-	if e = atomic(dir, exclusionsFile, snapshot.Exclusions{Version: 1, Exclusions: report.Exclusions, Errors: report.Errors}, repo); e != nil {
+	if e = write(dir, exclusionsFile, snapshot.Exclusions{Version: 1, Exclusions: report.Exclusions, Errors: report.Errors}, repo); e != nil {
 		return report, e
 	}
 	return report, nil
