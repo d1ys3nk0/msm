@@ -192,3 +192,92 @@ func TestCancellationDuringFinalRead(t *testing.T) {
 		t.Fatalf("code=%d output=%q", code, out.String())
 	}
 }
+
+type scriptedBackend struct {
+	values   map[string]snapshot.Value
+	reads    map[string]int
+	writes   []string
+	fail     string
+	change   bool
+	cancel   context.CancelFunc
+	cancelAt string
+}
+
+func (b *scriptedBackend) Read(_, _, key string, sync bool) (snapshot.Value, bool, error) {
+	if !sync {
+		panic("interactive read did not synchronize")
+	}
+	b.reads[key]++
+	if b.change && b.reads[key] == 2 {
+		b.values[key] = snapshot.Value{Type: "int", Value: json.RawMessage(`2`)}
+	}
+	if b.cancelAt == "readback" && b.reads[key] == 3 {
+		b.cancel()
+	}
+	v, ok := b.values[key]
+	return v, ok, nil
+}
+func (b *scriptedBackend) Write(_, _, key string, v snapshot.Value) error {
+	b.writes = append(b.writes, key)
+	if b.cancelAt == "write" {
+		b.cancel()
+	}
+	if key == b.fail {
+		return errors.New("synchronization failed")
+	}
+	b.values[key] = v
+	return nil
+}
+func syntheticEntries(keys ...string) snapshot.Snapshot {
+	s := snapshot.Snapshot{Complete: true}
+	for _, k := range keys {
+		s.Entries = append(s.Entries, snapshot.Entry{Scope: "current-host", Domain: "example.synthetic", Key: k, Value: snapshot.Value{Type: "int", Value: json.RawMessage(`3`)}})
+	}
+	return s
+}
+func TestChangedDuringApprovalReprompts(t *testing.T) {
+	b := &scriptedBackend{values: map[string]snapshot.Value{"a": {Type: "int", Value: json.RawMessage(`1`)}}, reads: map[string]int{}, change: true}
+	var out bytes.Buffer
+	code := recovery.Run(context.Background(), syntheticEntries("a"), b, true, false, strings.NewReader("u\nu\n"), &out)
+	if code != 0 || len(b.writes) != 1 || b.reads["a"] != 4 || !strings.Contains(out.String(), "Setting changed since the prompt; comparing again.") {
+		t.Fatalf("code=%d backend=%+v output=%q", code, b, out.String())
+	}
+}
+func TestPartialFailureRetry(t *testing.T) {
+	b := &scriptedBackend{values: map[string]snapshot.Value{}, reads: map[string]int{}, fail: "b"}
+	var out bytes.Buffer
+	s := syntheticEntries("a", "b")
+	code := recovery.Run(context.Background(), s, b, true, false, strings.NewReader("u\nu\n"), &out)
+	if code != 1 || len(b.writes) != 2 || len(b.values) != 1 || !strings.Contains(out.String(), "updated: 1") || !strings.Contains(out.String(), "failed: 1") {
+		t.Fatalf("code=%d backend=%+v output=%q", code, b, out.String())
+	}
+	b.fail = ""
+	b.writes = nil
+	out.Reset()
+	code = recovery.Run(context.Background(), s, b, true, false, strings.NewReader("u\n"), &out)
+	if code != 0 || len(b.writes) != 1 || b.writes[0] != "b" || !strings.Contains(out.String(), "matching: 1, updated: 1") {
+		t.Fatalf("retry code=%d backend=%+v output=%q", code, b, out.String())
+	}
+}
+func TestCancellationDuringFinalWriteOrReadback(t *testing.T) {
+	for _, at := range []string{"write", "readback"} {
+		t.Run(at, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			b := &scriptedBackend{values: map[string]snapshot.Value{}, reads: map[string]int{}, cancel: cancel, cancelAt: at}
+			var out bytes.Buffer
+			code := recovery.Run(ctx, syntheticEntries("a"), b, true, false, strings.NewReader("u\n"), &out)
+			if code != 130 || len(b.values) != 1 {
+				t.Fatalf("code=%d backend=%+v output=%q", code, b, out.String())
+			}
+		})
+	}
+}
+func TestCancellationEmptySelection(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	var out bytes.Buffer
+	if code := recovery.Run(ctx, syntheticEntries(), missing{}, true, false, strings.NewReader(""), &out); code != 130 {
+		t.Fatalf("code=%d output=%q", code, out.String())
+	}
+}
