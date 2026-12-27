@@ -451,7 +451,15 @@ func publish(dir string, r capture.Result, write func(string, string, any, *repo
 	if _, e = snapshot.DecodeExclusions(metaData); e != nil {
 		return report, e
 	}
-	if _, e = readPrivate(filepath.Join(dir, exclusionsFile)); e != nil && !os.IsNotExist(e) {
+	oldMetaBytes, e := readPrivate(filepath.Join(dir, exclusionsFile))
+	oldMetaExists := e == nil
+	var oldMeta snapshot.Exclusions
+	if oldMetaExists {
+		oldMeta, e = snapshot.DecodeExclusions(oldMetaBytes)
+		if e != nil {
+			return report, e
+		}
+	} else if !os.IsNotExist(e) {
 		return report, e
 	}
 	// Only remove newly created files if their exact contents remain ours.
@@ -554,7 +562,35 @@ func publish(dir string, r capture.Result, write func(string, string, any, *repo
 	if _, e = snapshot.DecodeIndex(encodedIndex); e != nil {
 		return report, e
 	}
+	meta = snapshot.Exclusions{Version: 1, Exclusions: report.Exclusions, Errors: report.Errors}
+	metaData, e = marshal(meta)
+	if e != nil {
+		return report, e
+	}
+	if _, e = snapshot.DecodeExclusions(metaData); e != nil {
+		return report, e
+	}
+	if e = write(dir, exclusionsFile, meta, repo); e != nil {
+		return report, e
+	}
+	writtenMeta, e := readPrivate(filepath.Join(dir, exclusionsFile))
+	if e != nil {
+		return report, e
+	}
 	if e = write(dir, indexFile, idx, repo); e != nil {
+		current, checkErr := readPrivate(filepath.Join(dir, exclusionsFile))
+		if checkErr != nil || !bytes.Equal(current, writtenMeta) {
+			return report, fmt.Errorf("index publication failed; exclusions changed before rollback: %w", e)
+		}
+		var restoreErr error
+		if oldMetaExists {
+			restoreErr = write(dir, exclusionsFile, oldMeta, repo)
+		} else {
+			restoreErr = os.Remove(filepath.Join(dir, exclusionsFile))
+		}
+		if restoreErr != nil {
+			return report, fmt.Errorf("index publication failed (%v); exclusions rollback failed: %w", e, restoreErr)
+		}
 		return report, e
 	}
 	committed = true
@@ -573,11 +609,10 @@ func publish(dir string, r capture.Result, write func(string, string, any, *repo
 		}
 	}
 
-	if report.Exclusions == nil {
-		report.Exclusions = []snapshot.Exclusion{}
-	}
-	if e = write(dir, exclusionsFile, snapshot.Exclusions{Version: 1, Exclusions: report.Exclusions, Errors: report.Errors}, repo); e != nil {
-		return report, e
+	if len(report.Errors) > len(meta.Errors) {
+		if e = write(dir, exclusionsFile, snapshot.Exclusions{Version: 1, Exclusions: report.Exclusions, Errors: report.Errors}, repo); e != nil {
+			return report, e
+		}
 	}
 	return report, nil
 }
