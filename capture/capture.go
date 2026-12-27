@@ -72,7 +72,7 @@ func Split(backend Backend, all bool, source snapshot.Source, created string) Re
 					r.Exclusions = append(r.Exclusions, snapshot.Exclusion{Scope: scope, Domain: domain, Key: key, Reason: "explicit-exclude"})
 					continue
 				}
-				value, found, err := backend.Read(scope, domain, key, false)
+				value, found, err := backend.Read(scope, domain, key, true)
 				if err != nil {
 					failure(scope, domain, "Cannot read or encode preference key", target)
 					continue

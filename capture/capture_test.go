@@ -17,7 +17,10 @@ func (fake) Keys(s, d string) ([]string, error) {
 	}
 	return nil, nil
 }
-func (fake) Read(s, d, k string, _ bool) (snapshot.Value, bool, error) {
+func (fake) Read(s, d, k string, sync bool) (snapshot.Value, bool, error) {
+	if !sync {
+		return snapshot.Value{}, false, errors.New("expected synchronization")
+	}
 	if k == "Theme" {
 		return snapshot.Value{Type: "string", Value: json.RawMessage(`"dark"`)}, true, nil
 	}
