@@ -153,3 +153,26 @@ func TestCancellationInterruptsPendingPrompt(t *testing.T) {
 		t.Fatal("prompt did not stop on cancellation")
 	}
 }
+
+func TestEquivalentValuesAreNotPrompted(t *testing.T) {
+	for _, tc := range []struct{ kind, saved, current string }{{"float", "1.0", "1"}, {"date", `"2025-01-02T03:04:05Z"`, `"2025-01-02T04:04:05+01:00"`}, {"array", `[{"type":"float","value":1.0}]`, `[{"type":"float","value":1}]`}} {
+		t.Run(tc.kind, func(t *testing.T) {
+			s := snapshot.Snapshot{Complete: true, Entries: []snapshot.Entry{{Scope: "any-host", Domain: "example.synthetic", Key: "test", Value: snapshot.Value{Type: tc.kind, Value: json.RawMessage(tc.saved)}}}}
+			b := &memoryBackend{present: true, value: snapshot.Value{Type: tc.kind, Value: json.RawMessage(tc.current)}}
+			var out bytes.Buffer
+			code := recovery.Run(context.Background(), s, b, true, false, strings.NewReader(""), &out)
+			if code != 0 || !strings.Contains(out.String(), "matching: 1") {
+				t.Fatalf("code=%d output=%q", code, out.String())
+			}
+		})
+	}
+}
+
+func TestAdjacentLargeIntegersDiffer(t *testing.T) {
+	s := snapshot.Snapshot{Complete: true, Entries: []snapshot.Entry{{Scope: "any-host", Domain: "example.synthetic", Key: "test", Value: snapshot.Value{Type: "int", Value: json.RawMessage(`18446744073709551615`)}}}}
+	b := &memoryBackend{present: true, value: snapshot.Value{Type: "int", Value: json.RawMessage(`18446744073709551614`)}}
+	var out bytes.Buffer
+	if code := recovery.Run(context.Background(), s, b, true, true, nil, &out); code != 0 || !strings.Contains(out.String(), "modified: 1") {
+		t.Fatalf("code=%d output=%q", code, out.String())
+	}
+}
