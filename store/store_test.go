@@ -228,3 +228,16 @@ func TestEquivalentFloatEncodingKeepsPythonSnapshot(t *testing.T) {
 		t.Fatal("equivalent snapshot replaced")
 	}
 }
+
+func TestBrokenGitDirectoryFailsClosed(t *testing.T) {
+	root := t.TempDir()
+	if err := os.Mkdir(filepath.Join(root, ".git"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	dir := filepath.Join(root, "snap")
+	lock := filepath.Join(t.TempDir(), "lock")
+	if l, err := store.Lock(dir, lock); err == nil {
+		l.Close()
+		t.Fatal("accepted broken Git repository")
+	}
+}

@@ -78,6 +78,11 @@ func lockFile(path string) (*os.File, error) {
 }
 func git(dir string, args ...string) ([]byte, error) {
 	c := exec.Command("git", append([]string{"-C", dir}, args...)...)
+	for _, entry := range os.Environ() {
+		if !strings.HasPrefix(entry, "GIT_") {
+			c.Env = append(c.Env, entry)
+		}
+	}
 	return c.Output()
 }
 func findRepo(dir string) (*repository, error) {
@@ -97,6 +102,19 @@ func findRepo(dir string) (*repository, error) {
 	}
 	root, e := git(p, "rev-parse", "--show-toplevel")
 	if e != nil {
+		if bare, err := git(p, "rev-parse", "--is-bare-repository"); err == nil && strings.TrimSpace(string(bare)) == "true" {
+			return nil, errors.New("bare Git repository cannot hold snapshots")
+		}
+		for current := p; ; current = filepath.Dir(current) {
+			if _, err := os.Lstat(filepath.Join(current, ".git")); err == nil {
+				return nil, errors.New("cannot verify Git repository")
+			} else if !os.IsNotExist(err) {
+				return nil, err
+			}
+			if filepath.Dir(current) == current {
+				break
+			}
+		}
 		return nil, nil
 	}
 	gd, e := git(p, "rev-parse", "--absolute-git-dir")
