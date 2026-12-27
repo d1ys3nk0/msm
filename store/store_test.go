@@ -169,3 +169,32 @@ func TestAdjacentLargeIntegersArePublished(t *testing.T) {
 		t.Fatal("new integer not published")
 	}
 }
+
+func TestTildeDomainRoundTrip(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "snap")
+	lock := filepath.Join(t.TempDir(), "lock")
+	l, err := store.Lock(dir, lock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	d := snapshot.Snapshot{Version: 1, CreatedAt: "2025-01-01T00:00:00Z", Source: snapshot.Source{MacOS: "test", Host: "test"}, Complete: true, Errors: []snapshot.CaptureError{}, Entries: []snapshot.Entry{{Scope: "any-host", Domain: "example~synthetic", Key: "theme", Value: snapshot.Value{Type: "bool", Value: []byte("true")}}}}
+	r := capture.Result{Snapshots: map[string]snapshot.Snapshot{"domain:example~synthetic": d}, Errors: []snapshot.CaptureError{}, Exclusions: []snapshot.Exclusion{}, DiscoveryComplete: true}
+	if _, err = store.Publish(dir, r); err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join(dir, ".msm-index.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	idx, err := snapshot.DecodeIndex(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if idx.Files["domain:example~synthetic"] != "example%7Esynthetic.json" {
+		t.Fatal(idx.Files)
+	}
+	if report, err := store.Publish(dir, r); err != nil || len(report.Unchanged) != 1 {
+		t.Fatalf("repeat: %+v %v", report, err)
+	}
+}

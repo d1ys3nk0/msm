@@ -279,7 +279,7 @@ func filename(logical string) (string, error) {
 	}
 	var b strings.Builder
 	for _, c := range []byte(logical[7:]) {
-		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.ContainsRune("._-~", rune(c)) {
+		if c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' || strings.ContainsRune("._-", rune(c)) {
 			b.WriteByte(c)
 		} else {
 			fmt.Fprintf(&b, "%%%02X", c)
@@ -521,7 +521,15 @@ func Publish(dir string, r capture.Result) (Report, error) {
 		}
 		owned = retained
 	}
-	if e = atomic(dir, indexFile, snapshot.Index{Version: 1, Files: owned}, repo); e != nil {
+	idx := snapshot.Index{Version: 1, Files: owned}
+	encodedIndex, e := marshal(idx)
+	if e != nil {
+		return report, e
+	}
+	if _, e = snapshot.DecodeIndex(encodedIndex); e != nil {
+		return report, e
+	}
+	if e = atomic(dir, indexFile, idx, repo); e != nil {
 		return report, e
 	}
 	if report.Exclusions == nil {
