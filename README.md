@@ -1,18 +1,19 @@
 # MSM
 
-macOS Settings Manager captures and reviews the invoking user's accessible CoreFoundation preferences as version 1 snapshots. It is a standalone Go command and needs no Python runtime or adjacent workspace. Release publication and clean-download verification are pending; a local build alone does not establish release readiness.
+macOS Settings Manager captures and reviews the invoking user's accessible CoreFoundation preferences as version 1 snapshots. It is a standalone Go command and needs no Python runtime or adjacent workspace.
 
 ## Build and installation
 
 Build on macOS with Go 1.27.5, Xcode command line tools and cgo enabled. For a versioned build, use the full source commit as `REVISION`:
 
 ```sh
+REVISION=$(git rev-parse HEAD)
 CGO_ENABLED=1 go test ./...
 CGO_ENABLED=1 go build -trimpath -ldflags "-X main.version=v0.1.0 -X main.revision=$REVISION" -o msm .
 ./msm --version
 ```
 
-Release archives are planned for macOS arm64 and amd64. Download the matching archive and `SHA256SUMS` from the release, then verify its checksum before extracting and placing `msm` on your PATH:
+Packaged releases for macOS arm64 and amd64 are available on [GitHub Releases](https://github.com/d1ys3nk0/msm/releases). Download the matching archive and `SHA256SUMS`, then verify its checksum before extracting and placing `msm` on your PATH:
 
 ```sh
 shasum -a 256 -c SHA256SUMS
@@ -49,12 +50,12 @@ A directory uses `.msm-index.json` with `version` and a `files` object mapping l
 
 The wire structs in `snapshot` preserve raw typed payloads; decoding validates the input before recovery.
 
-## License
-
-Apache License 2.0. See [LICENSE](LICENSE).
-
-### Legacy reference outcomes
+## Legacy reference outcomes
 
 The synthetic directory is loadable after copying it to an owner-only directory and setting its files to mode 0600; Git does not preserve those privacy modes. `testdata/expected.json` records exact legacy output and status for `--all` comparisons with all seven fixture settings missing: dry preview, skipping every setting, quitting at the first prompt, and EOF at the first prompt. The expected output is generated against a fake backend and contains only synthetic data. To verify it when the legacy modules are available locally, run `PYTHONPATH=<reference-modules> python3 -B testdata/reference.py`. This script uses a private temporary copy and never accesses native preferences. It is not required for public builds or CI.
 
 The legacy backup summary is `Saved N settings across N updated snapshots to DIRECTORY; N snapshots unchanged`, followed by `excluded: N` and optional reason counts. Partial capture or publication errors yield status 1 and error records; a complete backup yields 0. Dry preview prints `added: N, modified: N, matching: N`, followed by the exclusions count; differences alone still yield 0. Incomplete input, invalid or unreadable files, or read errors yield 1; interruption yields 130. Interactive recovery prints `matching: N, updated: N, skipped: N, failed: N` and the exclusions count. Invalid input, non-terminal input, and read, write, or verification failures yield 1; EOF and interruption yield 130. Prior approved writes remain after a later failure. Argument errors yield 2. A deliberately declined incomplete capture or early quit yields 0, as does a completed review.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
