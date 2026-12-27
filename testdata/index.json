@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "files": {
+    "domain:example.synthetic": "snapshot.json"
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "created_at": "2025-01-02T03:04:05Z",
+  "source": {
+    "macos": "synthetic",
+    "host": "synthetic"
+  },
+  "complete": true,
+  "errors": [],
+  "entries": [
+    {
+      "scope": "any-host",
+      "domain": "example.synthetic",
+      "key": "bool",
+      "value": {
+        "type": "bool",
+        "value": true
+      }
+    },
+    {
+      "scope": "any-host",
+      "domain": "example.synthetic",
+      "key": "integer",
+      "value": {
+        "type": "int",
+        "value": 18446744073709551615
+      }
+    },
+    {
+      "scope": "any-host",
+      "domain": "example.synthetic",
+      "key": "float",
+      "value": {
+        "type": "float",
+        "value": "+inf"
+      }
+    },
+    {
+      "scope": "any-host",
+      "domain": "example.synthetic",
+      "key": "data",
+      "value": {
+        "type": "data",
+        "value": "AP8="
+      }
+    },
+    {
+      "scope": "any-host",
+      "domain": "example.synthetic",
+      "key": "date",
+      "value": {
+        "type": "date",
+        "value": "2025-04-03T02:01:02.123456Z"
+      }
+    },
+    {
+      "scope": "any-host",
+      "domain": "example.synthetic",
+      "key": "sentinel",
+      "value": {
+        "type": "absolute-date",
+        "value": 1e+20
+      }
+    },
+    {
+      "scope": "any-host",
+      "domain": "example.synthetic",
+      "key": "nested",
+      "value": {
+        "type": "array",
+        "value": [
+          {
+            "type": "bool",
+            "value": false
+          },
+          {
+            "type": "dict",
+            "value": {
+              "x": {
+                "type": "array",
+                "value": [
+                  {
+                    "type": "int",
+                    "value": 1
+                  },
+                  {
+                    "type": "string",
+                    "value": "synthetic"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
