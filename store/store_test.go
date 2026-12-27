@@ -145,3 +145,27 @@ func TestFailurePreservesOwnedAndUnrelated(t *testing.T) {
 		t.Fatal("unrelated file removed")
 	}
 }
+
+func TestAdjacentLargeIntegersArePublished(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "snap")
+	lock := filepath.Join(t.TempDir(), "lock")
+	l, err := store.Lock(dir, lock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	d := snapshot.Snapshot{Version: 1, CreatedAt: "2025-01-01T00:00:00Z", Source: snapshot.Source{MacOS: "test", Host: "test"}, Complete: true, Errors: []snapshot.CaptureError{}, Entries: []snapshot.Entry{{Scope: "any-host", Domain: "example.app", Key: "number", Value: snapshot.Value{Type: "int", Value: []byte("18446744073709551614")}}}}
+	r := capture.Result{Snapshots: map[string]snapshot.Snapshot{"domain:example.app": d}, Errors: []snapshot.CaptureError{}, Exclusions: []snapshot.Exclusion{}, DiscoveryComplete: true}
+	if _, err = store.Publish(dir, r); err != nil {
+		t.Fatal(err)
+	}
+	d.Entries[0].Value.Value = []byte("18446744073709551615")
+	r.Snapshots["domain:example.app"] = d
+	if _, err = store.Publish(dir, r); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(filepath.Join(dir, "example.app.json"))
+	if err != nil || !bytes.Contains(data, []byte("18446744073709551615")) {
+		t.Fatal("new integer not published")
+	}
+}

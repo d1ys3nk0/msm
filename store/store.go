@@ -106,7 +106,7 @@ func findRepo(dir string) (*repository, error) {
 	return &repository{strings.TrimSpace(string(root)), strings.TrimSpace(string(gd))}, nil
 }
 func readPrivate(path string) ([]byte, error) {
-	fd, e := syscall.Open(path, syscall.O_RDONLY|syscall.O_NOFOLLOW, 0)
+	fd, e := syscall.Open(path, syscall.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if e != nil {
 		return nil, e
 	}
@@ -341,7 +341,10 @@ func atomic(dir, name string, v any, repo *repository) error {
 	p := filepath.Join(dir, name)
 	if old, e := readPrivate(p); e == nil {
 		var a, b any
-		if json.Unmarshal(old, &a) == nil && json.Unmarshal(data, &b) == nil {
+		da, db := json.NewDecoder(bytes.NewReader(old)), json.NewDecoder(bytes.NewReader(data))
+		da.UseNumber()
+		db.UseNumber()
+		if da.Decode(&a) == nil && db.Decode(&b) == nil {
 			x, _ := json.Marshal(a)
 			y, _ := json.Marshal(b)
 			if bytes.Equal(x, y) {
