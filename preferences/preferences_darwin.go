@@ -270,7 +270,7 @@ func encode(v C.CFTypeRef) (snapshot.Value, error) {
 			return value("absolute-date", f)
 		}
 		sec, frac := math.Modf(f)
-		t := time.Unix(int64(sec)+978307200, int64(math.Round(frac*1e6))*1000).UTC()
+		t := time.Unix(int64(sec)+978307200, int64(math.RoundToEven(frac*1e6))*1000).UTC()
 		return value("date", t.Format(time.RFC3339Nano))
 	case 7:
 		a := C.CFArrayRef(v)

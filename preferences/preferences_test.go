@@ -74,3 +74,20 @@ func TestSignedIntegerAndNonFiniteFloatRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestDateHalfMicrosecondRoundsToEven(t *testing.T) {
+	for _, raw := range []string{"0.0000005", "-0.0000005"} {
+		p, err := decode(snapshot.Value{Type: "absolute-date", Value: json.RawMessage(raw)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := encode(p)
+		releaseValue(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if string(got.Value) != `"2001-01-01T00:00:00Z"` {
+			t.Fatalf("%s: got %s", raw, got.Value)
+		}
+	}
+}
