@@ -9,6 +9,7 @@ import (
 	"io"
 	"math"
 	"math/big"
+	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -120,10 +121,14 @@ func value(v any) bool {
 		_, ok = x.(bool)
 		return ok
 	case "string":
-		return str(x, false)
+		_, ok := x.(string)
+		return ok
 	case "data":
 		s, ok := x.(string)
 		if !ok {
+			return false
+		}
+		if strings.ContainsAny(s, "\r\n") {
 			return false
 		}
 		_, e := base64.StdEncoding.Strict().DecodeString(s)
@@ -258,10 +263,10 @@ func DecodeIndex(data []byte) (Index, error) {
 		seen := map[string]bool{}
 		for k, v := range files {
 			s, ok := v.(string)
-			if !ok || k == "" || s == "" || strings.ContainsAny(s, "/\\\x00") || s == "." || s == ".." || seen[s] {
+			if !ok || (k != "__native__" && !strings.HasPrefix(k, "domain:")) || !regexp.MustCompile(`^[A-Za-z0-9_%.-]+\.json$`).MatchString(s) || strings.HasPrefix(s, ".") || seen[strings.ToLower(s)] {
 				return false
 			}
-			seen[s] = true
+			seen[strings.ToLower(s)] = true
 		}
 		return true
 	})
