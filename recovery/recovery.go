@@ -45,6 +45,17 @@ func Run(ctx context.Context, s snapshot.Snapshot, b Backend, all, dry bool, in 
 
 // RunOutcome reports whether a successful interactive session was deliberately aborted.
 func RunOutcome(ctx context.Context, s snapshot.Snapshot, b Backend, all, dry bool, in io.Reader, out io.Writer) (code int, aborted bool) {
+	defer func() {
+		if ctx.Err() != nil && code != 130 {
+			if dry {
+				fmt.Fprintln(out, "\nPreview interrupted.")
+			} else {
+				fmt.Fprintln(out, "\nRecovery interrupted; earlier approved changes remain.")
+			}
+			code = 130
+			aborted = true
+		}
+	}()
 	entries := append([]snapshot.Entry(nil), s.Entries...)
 	sort.Slice(entries, func(i, j int) bool {
 		a, b := entries[i], entries[j]

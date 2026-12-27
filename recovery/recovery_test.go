@@ -176,3 +176,19 @@ func TestAdjacentLargeIntegersDiffer(t *testing.T) {
 		t.Fatalf("code=%d output=%q", code, out.String())
 	}
 }
+
+type cancellingBackend struct{ cancel context.CancelFunc }
+
+func (b cancellingBackend) Read(string, string, string, bool) (snapshot.Value, bool, error) {
+	b.cancel()
+	return snapshot.Value{}, false, nil
+}
+func (b cancellingBackend) Write(string, string, string, snapshot.Value) error { return nil }
+func TestCancellationDuringFinalRead(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	s := snapshot.Snapshot{Complete: true, Entries: []snapshot.Entry{{Scope: "any-host", Domain: "example.synthetic", Key: "test", Value: snapshot.Value{Type: "bool", Value: json.RawMessage(`true`)}}}}
+	var out bytes.Buffer
+	if code := recovery.Run(ctx, s, cancellingBackend{cancel}, true, true, nil, &out); code != 130 {
+		t.Fatalf("code=%d output=%q", code, out.String())
+	}
+}

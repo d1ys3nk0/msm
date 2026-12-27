@@ -11,6 +11,7 @@ import (
 	"math/big"
 	"reflect"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -20,7 +21,7 @@ var invalid = errors.New("invalid snapshot data")
 
 // parse rejects duplicate object keys before decoding into wire types.
 func parse(data []byte) (any, error) {
-	if !utf8.Valid(data) {
+	if !utf8.Valid(data) || !validSurrogates(data) {
 		return nil, invalid
 	}
 	d := json.NewDecoder(bytes.NewReader(data))
@@ -395,4 +396,52 @@ func equalNode(a, b any) bool {
 		return false
 	}
 	return equalValue(kind, x["value"], y["value"])
+}
+
+func validSurrogates(data []byte) bool {
+	in := false
+	for i := 0; i < len(data); i++ {
+		if !in {
+			if data[i] == '"' {
+				in = true
+			}
+			continue
+		}
+		if data[i] == '"' {
+			in = false
+			continue
+		}
+		if data[i] != '\\' {
+			continue
+		}
+		i++
+		if i >= len(data) {
+			return false
+		}
+		if data[i] != 'u' {
+			continue
+		}
+		if i+4 >= len(data) {
+			return false
+		}
+		n, e := strconv.ParseUint(string(data[i+1:i+5]), 16, 16)
+		if e != nil {
+			return false
+		}
+		i += 4
+		if n >= 0xdc00 && n <= 0xdfff {
+			return false
+		}
+		if n >= 0xd800 && n <= 0xdbff {
+			if i+6 >= len(data) || data[i+1] != '\\' || data[i+2] != 'u' {
+				return false
+			}
+			lo, e := strconv.ParseUint(string(data[i+3:i+7]), 16, 16)
+			if e != nil || lo < 0xdc00 || lo > 0xdfff {
+				return false
+			}
+			i += 6
+		}
+	}
+	return true
 }

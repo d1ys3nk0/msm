@@ -152,8 +152,19 @@ func loadSnapshot(path string) (snapshot.Snapshot, error) {
 	result.Complete = len(result.Errors) == 0
 	return result, nil
 }
-func recoverSnapshot(ctx context.Context, path string, all, dry bool, in io.Reader, out, errOut io.Writer) int {
+func recoverSnapshot(ctx context.Context, path string, all, dry bool, in io.Reader, out, errOut io.Writer) (code int) {
+	defer func() {
+		if ctx.Err() != nil {
+			code = 130
+		}
+	}()
+	if ctx.Err() != nil {
+		return 130
+	}
 	s, err := loadSnapshot(path)
+	if ctx.Err() != nil {
+		return 130
+	}
 	if err != nil {
 		fmt.Fprintln(errOut, "msm: invalid or unreadable snapshot")
 		return 1
@@ -170,11 +181,17 @@ func recoverSnapshot(ctx context.Context, path string, all, dry bool, in io.Read
 		}
 	}
 	backend, err := preferences.New()
+	if ctx.Err() != nil {
+		return 130
+	}
 	if err != nil {
 		fmt.Fprintln(errOut, "msm: preference backend unavailable")
 		return 1
 	}
 	code, aborted := recovery.RunOutcome(ctx, s, backend, all, dry, in, out)
+	if ctx.Err() != nil {
+		return 130
+	}
 	if !dry && code == 0 {
 		if aborted {
 			fmt.Fprintln(errOut, "recovery: aborted")

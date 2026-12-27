@@ -69,3 +69,20 @@ func TestAbsoluteDateLegacyBoundaries(t *testing.T) {
 		}
 	}
 }
+
+func TestUnicodeSurrogateValidation(t *testing.T) {
+	b, err := os.ReadFile("../testdata/snapshot.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		v     string
+		valid bool
+	}{{`\ud800`, false}, {`\udc00`, false}, {`\ud83d\ude00`, true}, {`�`, true}} {
+		x := bytes.Replace(b, []byte(`"synthetic"`), []byte(`"`+tc.v+`"`), 1)
+		_, err := snapshot.Decode(x)
+		if (err == nil) != tc.valid {
+			t.Errorf("%q: %v", tc.v, err)
+		}
+	}
+}
