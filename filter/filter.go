@@ -144,3 +144,6 @@ func state(key string, v snapshot.Value) bool {
 	}
 	return false
 }
+
+// HasNativeDomain reports whether enumeration failures can affect curated keys.
+func HasNativeDomain(domain string) bool { return len(native.Domains[domain]) != 0 }
