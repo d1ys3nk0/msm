@@ -37,7 +37,7 @@ func backup(ctx context.Context, path string, all bool, out, errOut io.Writer) i
 		fmt.Fprintln(errOut, "msm: cannot prepare backup lock")
 		return 1
 	}
-	destination, err := filepath.Abs(path)
+	destination, err := filepath.Abs(capture.ExpandHome(path, home))
 	if err != nil {
 		fmt.Fprintln(errOut, "msm: invalid destination")
 		return 1
@@ -55,8 +55,14 @@ func backup(ctx context.Context, path string, all bool, out, errOut io.Writer) i
 	}
 	version, err := exec.CommandContext(ctx, "sw_vers", "-productVersion").Output()
 	if err != nil {
+		if ctx.Err() != nil {
+			return 130
+		}
 		version, err = exec.CommandContext(ctx, "uname", "-r").Output()
 		if err != nil {
+			if ctx.Err() != nil {
+				return 130
+			}
 			fmt.Fprintln(errOut, "msm: cannot determine system version")
 			return 1
 		}
