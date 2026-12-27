@@ -5,7 +5,6 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
-	"path"
 	"regexp"
 	"strings"
 
@@ -45,7 +44,7 @@ func init() {
 }
 func matches(patterns []string, key string) bool {
 	for _, p := range patterns {
-		if ok, _ := path.Match(p, key); ok {
+		if regexp.MustCompile("^" + strings.ReplaceAll(regexp.QuoteMeta(p), `\*`, ".*") + "$").MatchString(key) {
 			return true
 		}
 	}
@@ -72,9 +71,12 @@ func Reason(e snapshot.Entry, all bool) string {
 	if containsBinary(e.Value) {
 		return "binary-value"
 	}
-	b, _ := json.Marshal(e.Value)
+	var encoded bytes.Buffer
+	encoder := json.NewEncoder(&encoded)
+	encoder.SetEscapeHTML(false)
+	_ = encoder.Encode(e.Value)
 	var compact bytes.Buffer
-	_ = json.Compact(&compact, b)
+	_ = json.Compact(&compact, encoded.Bytes())
 	if compact.Len() > policy.Generic.Max {
 		return "large-value"
 	}

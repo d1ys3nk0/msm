@@ -12,6 +12,7 @@ func TestSelection(t *testing.T) {
 		domain, key, typ, payload, want string
 		all                             bool
 	}{
+		{"Mixpanel", "synthetic/key", "bool", `true`, "explicit-exclude", false},
 		{"com.telemetrydeck.012345abcdef", "setting", "bool", `true`, "explicit-exclude", false},
 		{"example.app", "RecentFiles", "string", `"x"`, "state-key", false},
 		{"example.app", "KeepHistory", "bool", `true`, "", false},
