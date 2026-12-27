@@ -39,3 +39,33 @@ func TestMetadataAndTypedPayloadValidation(t *testing.T) {
 		t.Fatal("accepted base64 newline")
 	}
 }
+
+func TestAbsoluteDateMustBeOutOfRangeFloat(t *testing.T) {
+	b, err := os.ReadFile("../testdata/snapshot.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []string{"1", "1.0", "1e5"} {
+		input := bytes.Replace(b, []byte("1e+20"), []byte(v), 1)
+		if _, err := snapshot.Decode(input); err == nil {
+			t.Errorf("accepted absolute date %s", v)
+		}
+	}
+}
+
+func TestAbsoluteDateLegacyBoundaries(t *testing.T) {
+	b, err := os.ReadFile("../testdata/snapshot.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		value string
+		valid bool
+	}{{"-63113904000.0", false}, {"-63113904000.00001", true}, {"252423993600.0", true}, {"252423993599.99997", false}} {
+		input := bytes.Replace(b, []byte("1e+20"), []byte(tc.value), 1)
+		_, err := snapshot.Decode(input)
+		if (err == nil) != tc.valid {
+			t.Errorf("%s valid=%v error=%v", tc.value, tc.valid, err)
+		}
+	}
+}

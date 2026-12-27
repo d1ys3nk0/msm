@@ -153,7 +153,12 @@ func value(v any) bool {
 		}
 		return finite(x)
 	case "absolute-date":
-		return finite(x)
+		n, ok := x.(json.Number)
+		if !ok || !strings.ContainsAny(string(n), ".eE") || !finite(x) {
+			return false
+		}
+		f, _ := n.Float64()
+		return f < -63113904000 || f >= 252423993600
 	case "array":
 		a, ok := x.([]any)
 		if !ok {
