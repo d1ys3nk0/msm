@@ -1,24 +1,45 @@
 # MSM
 
-macOS Settings Manager is being implemented as a standalone Go command. The current foundation builds and exposes the command interface, but backup and recovery are not yet implemented and return an error. Do not use it to manage preferences yet.
+macOS Settings Manager captures and reviews the invoking user's accessible CoreFoundation preferences as version 1 snapshots. It is a standalone Go command and needs no Python runtime or adjacent workspace. Release publication and clean-download verification are pending; a local build alone does not establish release readiness.
 
-## Build and test
+## Build and installation
 
-Go 1.27.5 or later is required. No Python runtime or workspace is needed to build this project.
+Build on macOS with Go 1.27.5, Xcode command line tools and cgo enabled. For a versioned build, use the full source commit as `REVISION`:
 
 ```sh
-go test ./...
-go build -o msm .
-./msm --help
+CGO_ENABLED=1 go test ./...
+CGO_ENABLED=1 go build -trimpath -ldflags "-X main.version=v0.1.0 -X main.revision=$REVISION" -o msm .
+./msm --version
 ```
 
-## Intended command contract
+Release archives are planned for macOS arm64 and amd64. Download the matching archive and `SHA256SUMS` from the release, then verify its checksum before extracting and placing `msm` on your PATH:
 
-- `msm backup DIRECTORY [--all]` captures preferences to a directory.
-- `msm recover FILE_OR_DIRECTORY [--all]` reviews changes interactively.
-- `msm recover --dry FILE_OR_DIRECTORY [--all]` compares without writes or prompts.
+```sh
+shasum -a 256 -c SHA256SUMS
+```
 
-`--all` bypasses filters, including explicit exclusions, but does not bypass validation. A complete dry comparison returns 0 even if differences exist; errors or incomplete input return 1, interruption returns 130, and invalid usage returns 2. Legacy interactive recovery returns 0 for completed reviews, deliberate quit, and declining an incomplete capture; EOF or interruption returns 130. Callers cannot distinguish those legacy 0 outcomes by exit status alone. The forthcoming recovery implementation must preserve this observed behavior while exposing any completion distinction explicitly if needed.
+The checksum file may list both archives, so verification requires both files or a checksum file containing only the downloaded archive's line. Check the release's actual signing status and platform requirements before installation; checksums alone do not authenticate their publisher.
+
+## Usage and safety
+
+```text
+msm backup DIRECTORY [--all]
+msm recover FILE_OR_DIRECTORY [--all]
+msm recover --dry FILE_OR_DIRECTORY [--all]
+msm --version
+```
+
+Backup captures accessible current-user application and global domains, for any-host and current-host scopes. It creates private snapshot files and an index, and reports excluded entries and capture errors. An existing destination must be owner-private; its parent must exist. Unchanged snapshots retain their contents and timestamps. Publication uses locks and atomic replacement, with rollback for ordinary publication errors. Abrupt termination or failed obsolete-file cleanup can leave an orphan file; inspect the directory before retrying. Unresolved writer journals block publication.
+
+By default, curated native settings and application shortcuts are selected alongside filtered application preferences. Explicit exclusions, state-like keys, binary values and large values can be excluded; collections are filtered as whole values. The telemetry namespace rules generalize matching opaque identifiers, so they can exclude more domains than a single observed name. `--all` bypasses all filters including explicit exclusions, but never validation. Filters are not a privacy guarantee: snapshots and interactive output may contain sensitive values and host metadata. Protect the destination and review material before sharing. Keychain items, inaccessible sandbox preferences, system-wide settings and arbitrary files are outside scope. Domain discovery uses the deprecated CoreFoundation application-list API, whose availability and completeness can change with macOS.
+
+When the destination is inside a Git repository, backup requires Git and an unlocked git-crypt configuration with committed, unchanged attributes protecting all snapshot paths, required clean and smudge filters, and a matching key. It fails closed if repository discovery or protection cannot be verified. Outside a Git repository, git-crypt protection is not provided: owner-private filesystem permissions are the fallback, not encryption. Use an appropriately protected location.
+
+Recovery validates the entire input before reading preferences, including excluded entries. Directory recovery uses only indexed files and requires owner-private directory and files. Direct-file recovery requires a regular file and rejects a symlink as the final component; it does not require owner-private file permissions. Parent path symlinks are not a general containment guarantee. Only the supported version 1 format is accepted; noncanonical or otherwise invalid representations may be rejected.
+
+Use `--dry` to compare without prompts, writes, synchronization or service restarts. Interactive recovery requires a terminal and asks for each missing or different top-level setting: update, skip, or quit; Enter skips. Collections are handled as whole values. Current-only keys are retained, and current-host values map to the destination host. Incomplete captures require acknowledgment. The command rereads before writing and asks again if a setting changed; approved writes are synchronized and verified. Earlier approved writes remain if a later operation fails or is interrupted.
+
+A complete dry comparison returns 0 even with differences; errors or incomplete input return 1, interruption 130, and invalid arguments 2. Interactive recovery returns 0 for a completed review, deliberate quit, or declined incomplete capture; EOF or interruption returns 130, and invalid input, non-terminal input or read/write/verification failures return 1. For a successful interactive session, stderr contains `recovery: review complete` or the explicit `recovery: aborted` marker, distinguishing the otherwise identical 0 outcomes.
 
 ## Version 1 files
 
@@ -26,7 +47,7 @@ A snapshot is a JSON object with exactly `version`, `created_at`, `source`, `com
 
 A directory uses `.msm-index.json` with `version` and a `files` object mapping logical names to filenames, and `.msm-exclusions.json` with `version`, `exclusions`, and `errors`. An exclusion has `scope`, `domain`, `key`, and `reason`. Recovery validates the entire indexed input, including duplicate JSON fields and duplicate preference identities, before accessing preferences. Index and exclusion metadata are not snapshots. The files in `testdata` are synthetic reference examples; their snapshot values were encoded and validated by the legacy implementation, with fixed synthetic metadata. They contain no real preferences.
 
-The wire structs in `snapshot` preserve raw typed payloads; they are not a validator. Strict decoding, capture, storage, and recovery remain separate implementation work.
+The wire structs in `snapshot` preserve raw typed payloads; decoding validates the input before recovery.
 
 ## License
 

@@ -10,9 +10,16 @@ import (
 	"strings"
 )
 
+var version = "dev"
+var revision = "unknown"
+
 const usage = "usage: msm {backup|recover} [--all] [--dry] PATH\n"
 
 func run(ctx context.Context, args []string, in io.Reader, out, errOut io.Writer) int {
+	if len(args) == 1 && args[0] == "--version" {
+		fmt.Fprintf(out, "msm %s (revision %s)\n", version, revision)
+		return 0
+	}
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "-h") {
 		fmt.Fprint(out, usage)
 		return 0

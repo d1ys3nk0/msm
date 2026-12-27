@@ -19,6 +19,7 @@ func TestCLI(t *testing.T) {
 	}{
 		{nil, 2, "usage:"},
 		{[]string{"--help"}, 0, "usage:"},
+		{[]string{"--version"}, 0, "msm dev (revision unknown)"},
 		{[]string{"backup"}, 2, "usage:"},
 		{[]string{"recover", "--dry", "synthetic.json"}, 1, "invalid or unreadable snapshot"},
 		{[]string{"backup", "--dry", "synthetic"}, 2, "usage:"},
