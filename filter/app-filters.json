@@ -1,0 +1,712 @@
+{
+  "version": 1,
+  "generic": {
+    "max_json_bytes": 8192,
+    "exclude_key_patterns": [
+      "(?i)(?:^|[. _-])(?:cache|caches|history|recent|recents|session|sessions|telemetry|analytics|heartbeat|bookmark|bookmarks)(?:$|[. _-])|(?:Cache|Caches|History|Recent|Recents|Session|Sessions|Telemetry|Analytics|Heartbeat|Bookmarks?)$|^(?:NSWindow Frame|NSNavLast|NSNavPanel|NSToolbar Configuration)|(?:WindowFrame|WindowState|WindowBounds|LastOpened|LastUsed|LastRun|LastSeen|LastCheck|LastLaunch|LastUpdate|LaunchCount|UsageCount|Timestamp)$",
+      "(?i)^(?:Recent(?:Files|Documents|Folders|Items|Projects)|NSRecent|Last(?:Opened|Used|Run|Seen|Check|Launch|Update)|Window(?:Frame|Bounds|State))",
+      "(?i)(?:CachedData|CacheData|CachedItems|CacheEntries|LastOpenDate|LastSaveDate|LastUpdateTime|LastCheckTime)$",
+      "^(?:LastSync|Timestamp|Migration|Migrated|NSToolbar|NSNav)",
+      "(?:Migration|Migrated|MigrationVersion|MigrationCompleted|LastSync|LastSyncTime|LastSyncDate|ToolbarState|ToolbarConfiguration|NavigationHistory|NavigationState)$",
+      "(?:^| )(?:startup|boot) (?:time|uuid|session|count|id)(?: |$)",
+      "(?:^| )(?:last|next) (?:[a-z0-9]+ )*(?:date|time|timestamp|epoch|uuid|checkpoint|boot|secs|day)(?: |$)",
+      "(?:^| )(?:telemetry|analytics|metrics|heartbeat)(?: |$)",
+      "^(?:ns window last position|ns split view subview frames)(?: |$)",
+      "^_DKThrottledActivityLast",
+      "(?:^| )cloud kit.*(?:progress|available records|analytic sync dates|sync date)(?: |$)",
+      "(?:^| )(?:sync|synchronization) (?:state|progress|checkpoint)(?: |$)",
+      "(?:^| )(?:validation counter|reauth count|service start count|launch count|usage count|start time)(?: |$)",
+      "(?:^| )(?:cache expiration|cache update timestamp|cache size last check)(?: |$)",
+      "(?:BootSessionUUID|StartsThisBoot)$"
+    ]
+  },
+  "domains": {
+    "Avatar Cache Index": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "ChatGPTHelper": {
+      "include": [],
+      "exclude": [
+        "com.Statsig.InternalStore.stableIDKey",
+        "com.Statsig.StorageService.migrationStatus",
+        "statsig_clear_20240920"
+      ]
+    },
+    "Mixpanel": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "NSGlobalDomain": {
+      "include": [],
+      "exclude": [
+        "NSLinguisticDataAssetsRequestTime"
+      ]
+    },
+    "com.alienator88.Pearcleaner": {
+      "include": [],
+      "exclude": [
+        "windowHeightKey",
+        "windowWidthKey",
+        "windowXKey",
+        "windowYKey"
+      ]
+    },
+    "com.amplitude.storage.amplitude-swift-identify-$default_instance": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "com.amplitude.storage.amplitude-swift-identify-default_instance": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "com.amplitude.storage.amplitude-swift-storage-$default_instance": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "com.amplitude.storage.amplitude-swift-storage-default_instance": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "com.apple.Accessibility.Assets": {
+      "include": [],
+      "exclude": [
+        "RefreshEvents",
+        "UserInfo"
+      ]
+    },
+    "com.apple.AppleMediaServices": {
+      "include": [],
+      "exclude": [
+        "AMSFPCertExpiration",
+        "AMSSamplingSession-*"
+      ]
+    },
+    "com.apple.AvatarUI.Staryu": {
+      "include": [],
+      "exclude": [
+        "AVTSyncImportDate"
+      ]
+    },
+    "com.apple.BezelServices": {
+      "include": [],
+      "exclude": [
+        "TransportElapsedSeconds"
+      ]
+    },
+    "com.apple.CallHistorySyncHelper": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.CloudSharingUI.AddParticipants": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.CloudTelemetryService.xpc": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.ComfortSounds": {
+      "include": [],
+      "exclude": [
+        "comfortSoundsEnabled_UpdateInfo"
+      ]
+    },
+    "com.apple.DataDeliveryServices": {
+      "include": [],
+      "exclude": [
+        "MetadataSyncState*",
+        "UpdateCatalogMetadata-*"
+      ]
+    },
+    "com.apple.DiagnosticExtensions.extensionTracker": {
+      "include": [],
+      "exclude": [
+        "com.apple.DiagnosticExtensions.extensionTracker"
+      ]
+    },
+    "com.apple.DuetExpertCenter.AppPredictionExpert": {
+      "include": [],
+      "exclude": [
+        "ATXUpdatePredictionsLogger*",
+        "*HighWaterMark*",
+        "*PipelineLastKnownModeKey",
+        "*::lastEnrolled"
+      ]
+    },
+    "com.apple.HIToolbox": {
+      "include": [],
+      "exclude": [
+        "AppleInputSourceUpdateTime"
+      ]
+    },
+    "com.apple.Maps.mapssyncd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.NewDeviceOutreach": {
+      "include": [],
+      "exclude": [
+        "config-refresh-epoch",
+        "next-checkIn-epoch"
+      ]
+    },
+    "com.apple.Passwords": {
+      "include": [],
+      "exclude": [
+        "dateOfLastGroupSyncCheck"
+      ]
+    },
+    "com.apple.SafariBookmarksSyncAgent": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.Spotlight": {
+      "include": [],
+      "exclude": [
+        "lastVisibleScreenRect",
+        "lastWindowPosition"
+      ]
+    },
+    "com.apple.StatusKitAgent": {
+      "include": [],
+      "exclude": [
+        "lastReassertTime",
+        "lastReauthTime",
+        "reauthCount",
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.TrustedPeersHelper": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.VoiceOverUtility": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.WorkflowKit.BackgroundShortcutRunner": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.accessibility.heard": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.amsengagementd": {
+      "include": [],
+      "exclude": [
+        "AMSActivityObserverDateLastCheckedIn",
+        "dateLastRequestedDynamicJetPack",
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.animoji": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.ap.adprivacyd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.appleaccount.informationcache": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "com.apple.appleaccountd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.appstored": {
+      "include": [],
+      "exclude": [
+        "AdPlatformsStatusConditionSetDate",
+        "AppUsageBiomeStartDate",
+        "*IntervalStartDate",
+        "*PayoutResetDate",
+        "TargetDate*"
+      ]
+    },
+    "com.apple.assistant": {
+      "include": [],
+      "exclude": [
+        "Accounts"
+      ]
+    },
+    "com.apple.assistantd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.audio.AudioComponentCache": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "com.apple.biomesyncd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.bird": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.bluetoothuserd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.bookdatastored": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.businessservicesd": {
+      "include": [],
+      "exclude": [
+        "BCSMegashardPrefetchLastSuccessfulFetchBusinessEmail",
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.chronod": {
+      "include": [],
+      "exclude": [
+        "extensionsPendingDescriptorRefetch",
+        "lastKnownTimes"
+      ]
+    },
+    "com.apple.cloud.quota": {
+      "include": [],
+      "exclude": [
+        "_ICQCachedOfferInternal",
+        "_ICQCachedPremiumOfferInternal"
+      ]
+    },
+    "com.apple.cloudd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.cloudpaird": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.cloudphotod": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.coreservices.useractivityd": {
+      "include": [],
+      "exclude": [
+        "kLocalPasteboardBlobName",
+        "kRemotePasteboardBlobName"
+      ]
+    },
+    "com.apple.corespotlightui": {
+      "include": [],
+      "exclude": [
+        "CSReceiverBundleIdentifierState"
+      ]
+    },
+    "com.apple.cseventlistener": {
+      "include": [],
+      "exclude": [
+        "CSEvents.V1"
+      ]
+    },
+    "com.apple.donotdisturbd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.financed": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.findmy.findmylocateagent": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.freeform": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.gamed": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.homeenergyd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.iCloudNotificationAgent": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.icloud.searchpartyuseragent": {
+      "include": [],
+      "exclude": [
+        "CloudKitCoalescer.executeDate",
+        "CloudKitCoalescer.requestDate",
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.identityservicesd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.imagent": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.inputAnalytics.IASGenmojiAnalyzer": {
+      "include": [],
+      "exclude": [
+        "*_lastModified",
+        "*_startDate"
+      ]
+    },
+    "com.apple.inputAnalytics.IASGenmojiUsageAnalyzer": {
+      "include": [],
+      "exclude": [
+        "*_lastModified",
+        "*_startDate"
+      ]
+    },
+    "com.apple.inputAnalytics.IASSRAnalyzer": {
+      "include": [],
+      "exclude": [
+        "*_lastModified",
+        "*_startDate"
+      ]
+    },
+    "com.apple.inputAnalytics.IASWTAnalyzer": {
+      "include": [],
+      "exclude": [
+        "*_lastModified",
+        "*_startDate"
+      ]
+    },
+    "com.apple.itunescloudd": {
+      "include": [],
+      "exclude": [
+        "ICBackgroundTaskScheduler"
+      ]
+    },
+    "com.apple.keyboardservicesd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.knowledge-agent": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.madrid": {
+      "include": [],
+      "exclude": [
+        "AttachmentReuploadDate"
+      ]
+    },
+    "com.apple.parsecd": {
+      "include": [],
+      "exclude": [
+        "download_resources"
+      ]
+    },
+    "com.apple.passd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.proactive.PersonalizationPortrait": {
+      "include": [],
+      "exclude": [
+        "BundleIdRedactor.*"
+      ]
+    },
+    "com.apple.protectedcloudstorage.protectedcloudkeysyncing": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.remindd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks",
+        "CloudKitLastSyncSinceInternetReachable"
+      ]
+    },
+    "com.apple.security.KCN": {
+      "include": [],
+      "exclude": [
+        "lastWritten"
+      ]
+    },
+    "com.apple.shazamd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.shortcuts": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.siri.VoiceShortcuts": {
+      "include": [],
+      "exclude": [
+        "VCLSDataSequenceKey"
+      ]
+    },
+    "com.apple.siriactionsd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.siriknowledged": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.sociallayerd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.speech.recognition.AppleSpeechRecognition.prefs": {
+      "include": [],
+      "exclude": [
+        "DictationIMMessageTracesSinceLastReport"
+      ]
+    },
+    "com.apple.stickersd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.suggestd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.syncdefaultsd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.systempreferences": {
+      "include": [],
+      "exclude": [
+        "CurrentExtensionURL",
+        "recentPanes"
+      ]
+    },
+    "com.apple.systemsettings.extensions": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "com.apple.translationd": {
+      "include": [],
+      "exclude": [
+        "LastOfflineAssetCatalogUpdate"
+      ]
+    },
+    "com.apple.transparencyd": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.triald": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "com.apple.weather.sensitive": {
+      "include": [],
+      "exclude": [
+        "privateUserIdentifier*",
+        "reportWeatherIdentifier*"
+      ]
+    },
+    "com.apple.wpc.energyservices.utilityservices": {
+      "include": [],
+      "exclude": [
+        "prod.energyServicesConfiguration"
+      ]
+    },
+    "com.cmuxterm.app": {
+      "include": [],
+      "exclude": [
+        "posthog.lastActiveHourUTC"
+      ]
+    },
+    "com.goodsnooze.MacWhisper": {
+      "include": [
+        "recentExportPreferences"
+      ],
+      "exclude": []
+    },
+    "com.google.GeminiMacOS.shareddata": {
+      "include": [],
+      "exclude": [
+        "com.google.Gemini.OmahaMetrics.hadUpdateCheckStateAtBaseline",
+        "com.google.Gemini.OmahaMetrics.hasAttemptedLegacyCleanup",
+        "com.google.Gemini.OmahaMetrics.hasReportedInstall",
+        "com.google.Gemini.OmahaMetrics.isAppActive"
+      ]
+    },
+    "com.openai.atlas": {
+      "include": [],
+      "exclude": [
+        "com.Statsig.InternalStore.stableIDKey",
+        "last_closed_window_frame_sendable"
+      ]
+    },
+    "com.openai.chat": {
+      "include": [],
+      "exclude": [
+        "com.Statsig.InternalStore.stableIDKey",
+        "com.Statsig.StorageService.migrationStatus",
+        "statsig_clear_20240920",
+        "launcherLastConversationSize",
+        "launcherLastPosition"
+      ]
+    },
+    "com.openai.chat.StatsigService": {
+      "include": [],
+      "exclude": [
+        "*"
+      ]
+    },
+    "com.openai.sky.CUAService": {
+      "include": [],
+      "exclude": [
+        "com.Statsig.InternalStore.stableIDKey"
+      ]
+    },
+    "com.openai.sky.CUAService.cli": {
+      "include": [],
+      "exclude": [
+        "com.Statsig.InternalStore.stableIDKey"
+      ]
+    },
+    "company.thebrowser.Browser": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "mbuseragent": {
+      "include": [],
+      "exclude": [
+        "CKPerBootTasks"
+      ]
+    },
+    "ru.yandex.desktop.disk.screenshots": {
+      "include": [],
+      "exclude": [
+        "YDUserDefaultsSaveDate"
+      ]
+    },
+    "systemgroup.com.apple.icloud.searchpartyd.sharedsettings": {
+      "include": [],
+      "exclude": [
+        "SPBeaconZoneCreationDateKey"
+      ]
+    },
+    "us.zoom.xos": {
+      "include": [],
+      "exclude": [
+        "ZMPTClientSidebarWidth",
+        "kZMSidebarStoreWidth",
+        "kZMUserDedaultWindowOriginFrame"
+      ]
+    }
+  }
+}
