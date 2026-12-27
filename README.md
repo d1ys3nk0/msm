@@ -31,3 +31,9 @@ The wire structs in `snapshot` preserve raw typed payloads; they are not a valid
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE).
+
+### Legacy reference outcomes
+
+The synthetic directory is loadable after copying it to an owner-only directory and setting its files to mode 0600; Git does not preserve those privacy modes. `testdata/expected.json` records exact legacy output and status for `--all` comparisons with all seven fixture settings missing: dry preview, skipping every setting, quitting at the first prompt, and EOF at the first prompt. The expected output is generated against a fake backend and contains only synthetic data. To verify it when the legacy modules are available locally, run `PYTHONPATH=<reference-modules> python3 -B testdata/reference.py`. This script uses a private temporary copy and never accesses native preferences. It is not required for public builds or CI.
+
+The legacy backup summary is `Saved N settings across N updated snapshots to DIRECTORY; N snapshots unchanged`, followed by `excluded: N` and optional reason counts. Partial capture or publication errors yield status 1 and error records; a complete backup yields 0. Dry preview prints `added: N, modified: N, matching: N`, followed by the exclusions count; differences alone still yield 0. Incomplete input, invalid or unreadable files, or read errors yield 1; interruption yields 130. Interactive recovery prints `matching: N, updated: N, skipped: N, failed: N` and the exclusions count. Invalid input, non-terminal input, and read, write, or verification failures yield 1; EOF and interruption yield 130. Prior approved writes remain after a later failure. Argument errors yield 2. A deliberately declined incomplete capture or early quit yields 0, as does a completed review.
