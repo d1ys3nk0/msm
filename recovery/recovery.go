@@ -5,15 +5,11 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
-	"math/big"
-	"reflect"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/d1ys3nk0/msm/filter"
 	"github.com/d1ys3nk0/msm/snapshot"
@@ -25,103 +21,7 @@ type Backend interface {
 }
 
 func equal(a snapshot.Value, ap bool, b snapshot.Value, bp bool) bool {
-	if ap != bp {
-		return false
-	}
-	if !ap {
-		return true
-	}
-	if a.Type != b.Type {
-		return false
-	}
-	var av, bv any
-	da := json.NewDecoder(bytes.NewReader(a.Value))
-	da.UseNumber()
-	db := json.NewDecoder(bytes.NewReader(b.Value))
-	db.UseNumber()
-	if da.Decode(&av) != nil || db.Decode(&bv) != nil {
-		return false
-	}
-	return equalValue(a.Type, av, bv)
-}
-func equalValue(kind string, a, b any) bool {
-	switch kind {
-	case "float", "absolute-date":
-		x, xok := a.(json.Number)
-		y, yok := b.(json.Number)
-		if xok && yok {
-			xf, xe := x.Float64()
-			yf, ye := y.Float64()
-			return xe == nil && ye == nil && xf == yf
-		}
-		return reflect.DeepEqual(a, b)
-	case "int":
-		x, xok := a.(json.Number)
-		y, yok := b.(json.Number)
-		if !xok || !yok {
-			return false
-		}
-		xi, xok := new(big.Int).SetString(string(x), 10)
-		yi, yok := new(big.Int).SetString(string(y), 10)
-		return xok && yok && xi.Cmp(yi) == 0
-	case "date":
-		x, xok := a.(string)
-		y, yok := b.(string)
-		if !xok || !yok {
-			return false
-		}
-		xt, xe := time.Parse(time.RFC3339Nano, x)
-		yt, ye := time.Parse(time.RFC3339Nano, y)
-		return xe == nil && ye == nil && xt.Equal(yt)
-	case "data":
-		x, xok := a.(string)
-		y, yok := b.(string)
-		if !xok || !yok {
-			return false
-		}
-		xb, xe := base64.StdEncoding.DecodeString(x)
-		yb, ye := base64.StdEncoding.DecodeString(y)
-		return xe == nil && ye == nil && bytes.Equal(xb, yb)
-	case "array":
-		x, xok := a.([]any)
-		y, yok := b.([]any)
-		if !xok || !yok || len(x) != len(y) {
-			return false
-		}
-		for i := range x {
-			if !equalNode(x[i], y[i]) {
-				return false
-			}
-		}
-		return true
-	case "dict":
-		x, xok := a.(map[string]any)
-		y, yok := b.(map[string]any)
-		if !xok || !yok || len(x) != len(y) {
-			return false
-		}
-		for k, v := range x {
-			other, ok := y[k]
-			if !ok || !equalNode(v, other) {
-				return false
-			}
-		}
-		return true
-	default:
-		return reflect.DeepEqual(a, b)
-	}
-}
-func equalNode(a, b any) bool {
-	x, xok := a.(map[string]any)
-	y, yok := b.(map[string]any)
-	if !xok || !yok || len(x) != 2 || len(y) != 2 {
-		return false
-	}
-	kind, ok := x["type"].(string)
-	if !ok || y["type"] != kind {
-		return false
-	}
-	return equalValue(kind, x["value"], y["value"])
+	return ap == bp && (!ap || snapshot.EqualValues(a, b))
 }
 func display(v snapshot.Value, present bool) string {
 	if !present {
