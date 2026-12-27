@@ -91,3 +91,18 @@ func TestDateHalfMicrosecondRoundsToEven(t *testing.T) {
 		}
 	}
 }
+
+func TestAbsoluteDateUsesFloatJSONToken(t *testing.T) {
+	p, err := decode(snapshot.Value{Type: "absolute-date", Value: json.RawMessage(`-1e15`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := encode(p)
+	releaseValue(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Type != "absolute-date" || string(got.Value) != "-1e+15" {
+		t.Fatalf("got %s %s", got.Type, got.Value)
+	}
+}

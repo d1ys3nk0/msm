@@ -267,7 +267,7 @@ func encode(v C.CFTypeRef) (snapshot.Value, error) {
 			return snapshot.Value{}, errors.New("non-finite CF date")
 		}
 		if f < -63113904000 || f >= 252423993600 {
-			return value("absolute-date", f)
+			return snapshot.Value{Type: "absolute-date", Value: json.RawMessage(strconv.FormatFloat(f, 'e', -1, 64))}, nil
 		}
 		sec, frac := math.Modf(f)
 		t := time.Unix(int64(sec)+978307200, int64(math.RoundToEven(frac*1e6))*1000).UTC()
