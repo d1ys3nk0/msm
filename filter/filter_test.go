@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"github.com/d1ys3nk0/msm/filter"
 	"github.com/d1ys3nk0/msm/snapshot"
+	"strings"
 	"testing"
 )
 
@@ -26,5 +27,19 @@ func TestSelection(t *testing.T) {
 		if got := filter.Reason(e, c.all); got != c.want {
 			t.Errorf("%s: got %q want %q", c.key, got, c.want)
 		}
+	}
+}
+
+func TestSizeUsesDecodedStringAndCanonicalFloat(t *testing.T) {
+	escaped := `"` + strings.Repeat(`\u0061`, 8164) + `"`
+	e := snapshot.Entry{Domain: "example.app", Key: "setting", Value: snapshot.Value{Type: "string", Value: json.RawMessage(escaped)}}
+	if got := filter.Reason(e, false); got != "" {
+		t.Fatalf("escaped value falsely excluded: %s", got)
+	}
+	// Python encodes each float as 1.0; the canonical value crosses the 8192 byte limit.
+	values := strings.Repeat(`{"type":"float","value":1},`, 290)
+	e.Value = snapshot.Value{Type: "array", Value: json.RawMessage(`[` + strings.TrimSuffix(values, ",") + `]`)}
+	if got := filter.Reason(e, false); got != "large-value" {
+		t.Fatalf("canonical floats: %q", got)
 	}
 }
