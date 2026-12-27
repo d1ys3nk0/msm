@@ -1,0 +1,115 @@
+package recovery_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"github.com/d1ys3nk0/msm/recovery"
+	"github.com/d1ys3nk0/msm/snapshot"
+	"io"
+	"os"
+	"strings"
+	"testing"
+)
+
+type missing struct{}
+
+func (missing) Read(string, string, string, bool) (snapshot.Value, bool, error) {
+	return snapshot.Value{}, false, nil
+}
+func (missing) Write(string, string, string, snapshot.Value) error { panic("unexpected write") }
+func TestDryFixture(t *testing.T) {
+	b, e := os.ReadFile("../testdata/snapshot.json")
+	if e != nil {
+		t.Fatal(e)
+	}
+	s, e := snapshot.Decode(b)
+	if e != nil {
+		t.Fatal(e)
+	}
+	if got := recovery.Run(context.Background(), s, missing{}, true, true, nil, io.Discard); got != 0 {
+		t.Fatal(got)
+	}
+}
+
+func TestLegacyFixtureOutcomes(t *testing.T) {
+	data, err := os.ReadFile("../testdata/snapshot.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := snapshot.Decode(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	expectedData, err := os.ReadFile("../testdata/expected.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var expected map[string]struct {
+		Status int    `json:"status"`
+		Stdout string `json:"stdout"`
+	}
+	if err = json.Unmarshal(expectedData, &expected); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name, input string
+		dry         bool
+	}{{"dry_missing", "", true}, {"recover_skip", strings.Repeat("s\n", 7), false}, {"recover_quit", "q\n", false}, {"recover_eof", "", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			var out bytes.Buffer
+			code := recovery.Run(context.Background(), s, missing{}, true, tc.dry, strings.NewReader(tc.input), &out)
+			want := expected[tc.name]
+			if code != want.Status || out.String() != want.Stdout {
+				t.Errorf("status %d want %d\noutput: %q\nwant: %q", code, want.Status, out.String(), want.Stdout)
+			}
+		})
+	}
+}
+
+type memoryBackend struct {
+	value         snapshot.Value
+	present       bool
+	reads, writes int
+	fail          bool
+	syncs         []bool
+}
+
+func (m *memoryBackend) Read(_, _, _ string, sync bool) (snapshot.Value, bool, error) {
+	m.reads++
+	m.syncs = append(m.syncs, sync)
+	return m.value, m.present, nil
+}
+func (m *memoryBackend) Write(_, _, _ string, v snapshot.Value) error {
+	m.writes++
+	if m.fail {
+		return errors.New("failed")
+	}
+	m.value = v
+	m.present = true
+	return nil
+}
+func TestRecoveryWriteRetryAndPreview(t *testing.T) {
+	s := snapshot.Snapshot{Complete: true, Entries: []snapshot.Entry{{Scope: "current-host", Domain: "example.synthetic", Key: "test", Value: snapshot.Value{Type: "bool", Value: json.RawMessage(`true`)}}}}
+	b := &memoryBackend{}
+	var out bytes.Buffer
+	if code := recovery.Run(context.Background(), s, b, true, true, nil, &out); code != 0 || b.writes != 0 || len(b.syncs) != 1 || b.syncs[0] {
+		t.Fatalf("preview: code=%d backend=%+v", code, b)
+	}
+	b.fail = true
+	out.Reset()
+	if code := recovery.Run(context.Background(), s, b, true, false, strings.NewReader("u\n"), &out); code != 1 || b.present {
+		t.Fatalf("failure code=%d backend=%+v", code, b)
+	}
+	b.fail = false
+	out.Reset()
+	if code := recovery.Run(context.Background(), s, b, true, false, strings.NewReader("u\n"), &out); code != 0 || !b.present {
+		t.Fatalf("write code=%d backend=%+v", code, b)
+	}
+	writes := b.writes
+	out.Reset()
+	if code := recovery.Run(context.Background(), s, b, true, false, strings.NewReader(""), &out); code != 0 || b.writes != writes || !strings.Contains(out.String(), "matching: 1") {
+		t.Fatalf("retry code=%d output=%q", code, out.String())
+	}
+}
