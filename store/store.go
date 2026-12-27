@@ -502,10 +502,7 @@ func publish(dir string, r capture.Result, write func(string, string, any, *repo
 					if de != nil {
 						err = de
 					} else {
-						existing.CreatedAt = d.CreatedAt
-						x, _ := json.Marshal(existing)
-						y, _ := json.Marshal(d)
-						if bytes.Equal(x, y) {
+						if sameSnapshot(existing, d) {
 							owned[k] = names[k]
 							report.Unchanged = append(report.Unchanged, k)
 							continue
@@ -583,4 +580,23 @@ func publish(dir string, r capture.Result, write func(string, string, any, *repo
 		return report, e
 	}
 	return report, nil
+}
+
+// sameSnapshot ignores capture time but compares typed values semantically.
+func sameSnapshot(a, b snapshot.Snapshot) bool {
+	if a.Version != b.Version || a.Source != b.Source || a.Complete != b.Complete || len(a.Errors) != len(b.Errors) || len(a.Entries) != len(b.Entries) {
+		return false
+	}
+	for i := range a.Errors {
+		if a.Errors[i] != b.Errors[i] {
+			return false
+		}
+	}
+	for i := range a.Entries {
+		x, y := a.Entries[i], b.Entries[i]
+		if x.Scope != y.Scope || x.Domain != y.Domain || x.Key != y.Key || !snapshot.EqualValues(x.Value, y.Value) {
+			return false
+		}
+	}
+	return true
 }

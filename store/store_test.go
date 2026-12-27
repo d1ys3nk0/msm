@@ -198,3 +198,33 @@ func TestTildeDomainRoundTrip(t *testing.T) {
 		t.Fatalf("repeat: %+v %v", report, err)
 	}
 }
+
+func TestEquivalentFloatEncodingKeepsPythonSnapshot(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "snap")
+	lock := filepath.Join(t.TempDir(), "lock")
+	l, err := store.Lock(dir, lock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	d := snapshot.Snapshot{Version: 1, CreatedAt: "2025-01-01T00:00:00Z", Source: snapshot.Source{MacOS: "test", Host: "test"}, Complete: true, Errors: []snapshot.CaptureError{}, Entries: []snapshot.Entry{{Scope: "any-host", Domain: "example.app", Key: "number", Value: snapshot.Value{Type: "float", Value: []byte("1.0")}}}}
+	r := capture.Result{Snapshots: map[string]snapshot.Snapshot{"domain:example.app": d}, Errors: []snapshot.CaptureError{}, Exclusions: []snapshot.Exclusion{}, DiscoveryComplete: true}
+	if _, err = store.Publish(dir, r); err != nil {
+		t.Fatal(err)
+	}
+	p := filepath.Join(dir, "example.app.json")
+	before, _ := os.ReadFile(p)
+	stat, _ := os.Stat(p)
+	d.CreatedAt = "2026-01-01T00:00:00Z"
+	d.Entries[0].Value.Value = []byte("1")
+	r.Snapshots["domain:example.app"] = d
+	report, err := store.Publish(dir, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	after, _ := os.ReadFile(p)
+	now, _ := os.Stat(p)
+	if len(report.Unchanged) != 1 || !bytes.Equal(before, after) || !stat.ModTime().Equal(now.ModTime()) {
+		t.Fatal("equivalent snapshot replaced")
+	}
+}
