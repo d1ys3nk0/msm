@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 )
 
 type missing struct{}
@@ -120,5 +121,35 @@ func TestExcludedSummaryMatchesLegacy(t *testing.T) {
 	code := recovery.Run(context.Background(), s, missing{}, false, true, nil, &out)
 	if code != 0 || !strings.Contains(out.String(), "excluded: 1 (state-key: 1)\n") {
 		t.Fatalf("code=%d output=%q", code, out.String())
+	}
+}
+
+type notifyingReader struct {
+	io.Reader
+	started chan struct{}
+}
+
+func (r notifyingReader) Read(p []byte) (int, error) { close(r.started); return r.Reader.Read(p) }
+
+func TestCancellationInterruptsPendingPrompt(t *testing.T) {
+	s := snapshot.Snapshot{Complete: true, Entries: []snapshot.Entry{{Scope: "any-host", Domain: "example.synthetic", Key: "test", Value: snapshot.Value{Type: "bool", Value: json.RawMessage(`true`)}}}}
+	reader, writer := io.Pipe()
+	defer reader.Close()
+	defer writer.Close()
+	started := make(chan struct{})
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan int, 1)
+	go func() {
+		done <- recovery.Run(ctx, s, missing{}, true, false, notifyingReader{reader, started}, io.Discard)
+	}()
+	<-started
+	cancel()
+	select {
+	case code := <-done:
+		if code != 130 {
+			t.Fatal(code)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("prompt did not stop on cancellation")
 	}
 }

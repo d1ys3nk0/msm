@@ -150,11 +150,21 @@ func RunOutcome(ctx context.Context, s snapshot.Snapshot, b Backend, all, dry bo
 	reader := bufio.NewReader(in)
 	ask := func(prompt string) (string, error) {
 		fmt.Fprint(out, prompt)
-		s, e := reader.ReadString('\n')
-		if e != nil {
-			return "", e
+		type answer struct {
+			line string
+			err  error
 		}
-		return strings.ToLower(strings.TrimSpace(s)), nil
+		answers := make(chan answer, 1)
+		go func() { line, err := reader.ReadString('\n'); answers <- answer{line, err} }()
+		select {
+		case <-ctx.Done():
+			return "", ctx.Err()
+		case result := <-answers:
+			if result.err != nil {
+				return "", result.err
+			}
+			return strings.ToLower(strings.TrimSpace(result.line)), nil
+		}
 	}
 	interrupt := func() (int, bool) {
 		fmt.Fprintln(out, "\nRecovery interrupted; earlier approved changes remain.")
@@ -213,6 +223,9 @@ func RunOutcome(ctx context.Context, s snapshot.Snapshot, b Backend, all, dry bo
 				fmt.Fprintln(out, "Setting changed since the prompt; comparing again.")
 				cur, ok = latest, exists
 				continue
+			}
+			if ctx.Err() != nil {
+				return interrupt()
 			}
 			if err = b.Write(e.Scope, e.Domain, e.Key, e.Value); err != nil {
 				return fail(id)
