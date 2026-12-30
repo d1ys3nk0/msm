@@ -4,6 +4,8 @@ macOS Settings Manager captures and reviews the invoking user's accessible CoreF
 
 ## Build and installation
 
+CI runs portable checks on Linux. Version tag pushes also run the native tests, build and CLI smoke check on macOS with cgo, because CoreFoundation requires Apple tooling.
+
 Build on macOS with Go 1.27.5, Xcode command line tools and cgo enabled. For a versioned build, use the full source commit as `REVISION`:
 
 ```sh
