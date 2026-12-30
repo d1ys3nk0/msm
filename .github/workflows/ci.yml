@@ -8,7 +8,17 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    outputs:
+      version_tag: ${{ steps.version_tag.outputs.match }}
     steps:
+      - name: Identify version tag
+        id: version_tag
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          if [[ $REF =~ ^refs/tags/v[0-9]+\.[0-9]+\.[0-9]+([+-][0-9A-Za-z.-]+)?$ ]]; then
+            echo 'match=true' >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
@@ -18,7 +28,8 @@ jobs:
       - run: ./msm --help
 
   macos:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    if: github.event_name == 'push' && needs.test.outputs.version_tag == 'true'
     # CoreFoundation tests and the native executable require macOS and cgo.
     runs-on: macos-latest
     env:
